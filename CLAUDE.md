@@ -3,19 +3,19 @@
 ## 목적
 ingress-nginx 대체 후보인 Gateway API 컨트롤러를 기능·성능 측면에서 검증한다.
 1차 대상은 **Envoy Gateway(EG)**, 2차는 **kgateway**이며, 두 번째 단계에서는 동일한 시나리오와 스크립트를 재사용해 비교한다.
-기준선(baseline)으로 기존 **ingress-nginx**도 같은 조건에서 측정한다.
+기준선(baseline)은 테스트 클러스터에 이미 운영 중인 **HAProxy Ingress**(`acc-system`, IngressClass `haproxy`)로 하고, 같은 조건에서 측정한다. (테스트 클러스터에 ingress-nginx가 없어 2026-12-10에 사람이 결정)
 
 ## 환경 정보 (작업 시작 전에 사람이 채움)
 | 항목 | 값 |
 |---|---|
-| 대상 클러스터 / kube context | `<CONTEXT_NAME>` |
-| Kubernetes 버전 | `<예: v1.3x>` |
-| CNI | Cilium `<버전>` (Gateway API 기능 활성 여부: `<yes/no>`) |
-| Envoy 노출 방식 | `<LoadBalancer(kube-vip/Cilium LB IPAM) / NodePort + 앞단 HAProxy>` |
-| 테스트 VIP 또는 NodePort | `<IP:PORT>` |
-| 이미지 레지스트리 | `<Harbor 주소 또는 외부 pull 가능 여부>` |
-| 게이트웨이 전용 노드 | `<노드명, 없으면 '없음'>` |
-| 부하 발생기 위치 | `<클러스터 내부 Pod / 별도 VM>` |
+| 대상 클러스터 / kube context | `kubernetes-admin@kubernetes` (iskim-host-cluster, Accordion 호스트 클러스터. 마스터 3·워커 4, 노드당 4 vCPU/16GB) |
+| Kubernetes 버전 | `v1.35.5` (containerd 2.1.5, Rocky Linux 9.8) |
+| CNI | Cilium `v1.18.4` (Gateway API 기능 활성 여부: `no`, kube-proxy-replacement=false, tunnel/geneve, LB IPAM 켜짐·IP 풀 없음) |
+| Envoy 노출 방식 | NodePort + `externalTrafficPolicy: Local`, Envoy는 wrk03 고정 (2026-12-10 결정. LB는 Cilium 전역 변경이 필요해 제외) |
+| 테스트 VIP 또는 NodePort | `10.140.20.85:31080` (HTTP), `10.140.20.85:31443` (HTTPS) |
+| 이미지 레지스트리 | 내부 `base.registry.accordions.co.kr:5000`, 외부(docker.io·ghcr.io·cr.kgateway.dev) 접근 가능 |
+| 게이트웨이 전용 노드 | 없음. 테스트 Pod는 wrk03·wrk04에만 배치(포트 충돌 없을 때). 게이트웨이 wrk03, 부하 발생기 wrk04 기준. 두 노드에 HAProxy Ingress(hostNetwork 80/443/1024/6060)가 함께 떠 있음 |
+| 부하 발생기 위치 | 클러스터 내부 Pod (`gw-bench`, wrk04) |
 
 값이 비어 있으면 추측하지 말고 먼저 사람에게 물어볼 것. `kubectl config current-context`를 확인해서 위 컨텍스트와 다르면 즉시 중단한다.
 
@@ -29,7 +29,7 @@ ingress-nginx 대체 후보인 Gateway API 컨트롤러를 기능·성능 측면
    - Gateway API CRD 설치·업그레이드 (클러스터 전역 영향, Cilium Gateway API와 충돌 가능)
    - 위 네임스페이스 밖의 리소스 생성·수정·삭제
    - 노드 sysctl 변경, 노드 라벨·taint 변경
-   - 기존 ingress-nginx와 IngressClass 설정 변경
+   - 기존 HAProxy Ingress와 IngressClass 설정 변경 (기준선 측정용 Ingress는 `gw-test`에만 만든다)
 3. CRD 설치 전에 다음을 확인하고 결과를 보고한다.
    - `kubectl get crd | grep gateway.networking.k8s.io` : 이미 설치된 버전과 소유자(Cilium 등)
    - `kubectl get gatewayclass` : 기존 GatewayClass 존재 여부
@@ -48,7 +48,7 @@ ingress-nginx 대체 후보인 Gateway API 컨트롤러를 기능·성능 측면
 │   └── TCxx-<이름>/{manifest.yaml, test.sh, result.md}
 ├── 04-perf/            # k6 스크립트, 실행 스크립트, 원시 결과(json)
 ├── 05-results/         # 요약 보고서 (기능 매트릭스, 성능 비교표)
-└── baseline-nginx/     # ingress-nginx 비교용 Ingress 매니페스트
+└── baseline-haproxy/   # HAProxy Ingress 비교용 Ingress 매니페스트
 ```
 
 ## Phase 0: 사전 점검
@@ -132,11 +132,11 @@ FAIL이 나면 원인을 `egctl config envoy-proxy`, Envoy 로그, 리소스 sta
 
 - 각 시나리오는 워밍업 1분, 측정 5분, 3회 반복하고 중앙값을 사용한다.
 - 함께 수집할 지표: Envoy·컨트롤러 Pod CPU/메모리(Prometheus 쿼리 결과 저장), 노드 CPU, 소켓 상태(`ss -s`).
-- 같은 시나리오를 `baseline-nginx/`의 ingress-nginx에서도 실행한다.
+- 같은 시나리오를 `baseline-haproxy/`의 HAProxy Ingress에서도 실행한다. HAProxy는 hostNetwork(NAT 없음)라 경로 차이가 있음을 결과에 명시한다.
 
 ## 결과물 (`05-results/`)
 - `functional-matrix.md`: TC별 PASS/FAIL/부분지원, 설정 방법(사용한 CRD), 비고
-- `perf-report.md`: 시나리오별 비교표(nginx / EG / 이후 kgateway), 그래프용 CSV, 측정 조건, 이상치와 해석
+- `perf-report.md`: 시나리오별 비교표(HAProxy / EG / 이후 kgateway), 그래프용 CSV, 측정 조건, 이상치와 해석
 - `issues.md`: 발견한 문제, 원인, 우회 방법
 - 숫자는 원시 결과 파일에서 계산한다. 추정치나 기억에 의존한 수치를 쓰지 않는다.
 - 결과 해석 시 Phase 0의 노드 파라미터가 표준에 미달했던 항목이 있으면 영향 가능성을 함께 적는다.

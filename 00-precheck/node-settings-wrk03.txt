@@ -1,0 +1,29 @@
+== iskim-host-cluster-wrk03  2026-12-10 10:15:52 KST  kernel 5.14.0-687.12.1.el9_8.x86_64
+-- sysctl
+net.core.somaxconn                 32768        >= 8192       PASS
+net.core.netdev_max_backlog        30000        >= 30000      PASS
+net.ipv4.tcp_max_syn_backlog       2048         >= 1024       PASS
+net.core.rmem_max                  26214400     >= 16777216   PASS
+net.core.wmem_max                  26214400     >= 16777216   PASS
+-- nofile
+ulimit -n (login shell)            65536        >= 32767      PASS
+containerd LimitNOFILE             524288       >= 32767      PASS
+fs.file-max                        9223372036854775807 >= 32767      PASS
+-- 참고(기준 없음)
+net.ipv4.ip_local_port_range       32768 60999
+net.ipv4.tcp_tw_reuse              2
+net.ipv4.tcp_fin_timeout           60
+net.netfilter.nf_conntrack_max     131072
+net.ipv4.conf.all.rp_filter        0
+net.ipv4.conf.default.rp_filter    1
+-- rp_filter (lxc*, cilium_*: 0 이어야 함)
+lxc1a7b25f3e60b                    iface=0 effective=0 PASS
+lxc23fa6f507f41                    iface=0 effective=0 PASS
+lxc_health                         iface=0 effective=0 PASS
+lxce8519cc55d85                    iface=0 effective=0 PASS
+cilium_geneve                      iface=0 effective=0 PASS
+cilium_host                        iface=0 effective=0 PASS
+cilium_net                         iface=0 effective=0 PASS
+-- CPU/메모리/CPU governor
+cpus=4 mem=15GiB governor=n/a virt=vmware
+== 결과: 미달/불명 0건
