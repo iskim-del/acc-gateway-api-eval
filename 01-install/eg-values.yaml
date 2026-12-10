@@ -1,0 +1,15 @@
+# Envoy Gateway v1.10.0 Helm values (CRD는 crds-v1.10.0.yaml로 별도 설치, --skip-crds)
+deployment:
+  envoyGateway:
+    resources:
+      requests: {cpu: 500m, memory: 512Mi}
+      limits: {memory: 1024Mi}
+  pod:
+    # 컨트롤러는 wrk04 (Envoy 데이터플레인은 wrk03, 경합 방지)
+    nodeSelector:
+      kubernetes.io/hostname: iskim-host-cluster-wrk04
+config:
+  envoyGateway:
+    logging:
+      level:
+        default: info

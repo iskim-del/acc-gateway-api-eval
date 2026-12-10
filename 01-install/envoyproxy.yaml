@@ -1,0 +1,43 @@
+# Envoy 데이터플레인 설정: wrk03 고정, request=limit, NodePort(Local) 31080/31443
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: eg-proxy
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 1
+        pod:
+          nodeSelector:
+            kubernetes.io/hostname: iskim-host-cluster-wrk03
+        container:
+          resources:
+            requests: {cpu: "2", memory: 1Gi}
+            limits: {cpu: "2", memory: 1Gi}
+      envoyService:
+        type: NodePort
+        externalTrafficPolicy: Local
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+              # Gateway 리스너에 있는 포트만 지정할 것. 없는 포트를 넣으면 name 없는 포트가 추가돼 Service 생성이 실패한다.
+              # HTTPS(443 → nodePort 31443)는 TC06에서 리스너를 추가할 때 함께 넣는다.
+              - port: 80
+                nodePort: 31080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: eg
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: eg-proxy
+    namespace: envoy-gateway-system
