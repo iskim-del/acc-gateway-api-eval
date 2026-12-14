@@ -1,0 +1,59 @@
+# echo: 라우팅·헤더·클라이언트 IP 검증용 (소스: 02-apps/src/echo)
+# 이미지는 태그 + digest로 고정한다. latest가 다시 빌드되면 digest를 갱신하고 커밋한다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo
+  namespace: gw-test
+  labels: {app: echo}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: echo}
+  template:
+    metadata:
+      labels: {app: echo}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [iskim-host-cluster-wrk03, iskim-host-cluster-wrk04]
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels: {app: echo}
+      containers:
+      - name: echo
+        image: base.registry.accordions.co.kr:5000/echo:latest@sha256:ff385314788c59c45639f12a3ff0ac02551c39948c73c07569c2be25ecd98f79
+        ports:
+        - {name: http, containerPort: 8080}
+        readinessProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 5
+        livenessProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 50m, memory: 32Mi}
+          limits: {cpu: 500m, memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo
+  namespace: gw-test
+  labels: {app: echo}
+spec:
+  selector: {app: echo}
+  ports:
+  - {name: http, port: 80, targetPort: http}

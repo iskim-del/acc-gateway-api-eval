@@ -1,0 +1,61 @@
+# tomcat-sample: sticky session(TC07), 대용량 업로드(TC08), timeout(TC09)용 (소스: 02-apps/src/tomcat-sample)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tomcat-sample
+  namespace: gw-test
+  labels: {app: tomcat-sample}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: tomcat-sample}
+  template:
+    metadata:
+      labels: {app: tomcat-sample}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [iskim-host-cluster-wrk03, iskim-host-cluster-wrk04]
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels: {app: tomcat-sample}
+      containers:
+      - name: tomcat
+        image: base.registry.accordions.co.kr:5000/tomcat:demo@sha256:55a2a5c6ec5454a3713951011e7c962cc78df5eb12db7cebd1098fc4d9e20650
+        ports:
+        - {name: http, containerPort: 8080}
+        env:
+        - name: JAVA_OPTS
+          value: "-XX:MaxRAMPercentage=70"
+        startupProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 3
+          failureThreshold: 40
+        readinessProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 5
+        livenessProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 200m, memory: 512Mi}
+          limits: {cpu: "1", memory: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tomcat-sample
+  namespace: gw-test
+  labels: {app: tomcat-sample}
+spec:
+  selector: {app: tomcat-sample}
+  ports:
+  - {name: http, port: 80, targetPort: http}
