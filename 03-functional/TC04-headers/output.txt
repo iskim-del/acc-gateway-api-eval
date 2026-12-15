@@ -1,0 +1,15 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc04 created
+
+== 요청 헤더 (클라이언트가 X-Req-Set: client, X-Req-Add: client, X-Remove-Me: secret 전송)
+  [PASS] set: 클라이언트 값을 덮어씀 (= set-by-gw)
+  [PASS] add: 클라이언트 값에 추가 (= client,added-by-gw)
+  [PASS] remove: 백엔드에 전달 안 됨 (= <없음>)
+
+== 응답 헤더 (echo는 X-Pod 를 응답함)
+  [PASS] set (= set-by-gw)
+  [PASS] add (= added-by-gw)
+  [PASS] remove: X-Pod 없음 (= )
+
+RESULT: PASS=6 FAIL=0

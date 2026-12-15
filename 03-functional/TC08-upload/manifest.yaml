@@ -1,0 +1,36 @@
+# TC08 대용량 업로드 (tomcat-sample /upload)
+#  - tc08-nolimit: 기본값. 본문을 버퍼링하지 않고 스트리밍 전달
+#  - tc08-limit  : BackendTrafficPolicy requestBuffer 10Mi (BufferAndLimit) → 초과 시 413
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc08-nolimit
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc08-nolimit.gw-test.local"]
+  rules:
+  - backendRefs: [{name: tomcat-sample, port: 80}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc08-limit
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc08-limit.gw-test.local"]
+  rules:
+  - backendRefs: [{name: tomcat-sample, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: tc08-limit
+  namespace: gw-test
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc08-limit}
+  requestBuffer:
+    mode: BufferAndLimit
+    limit: 10Mi

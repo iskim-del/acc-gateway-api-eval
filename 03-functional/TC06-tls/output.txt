@@ -1,0 +1,40 @@
+
+== 적용
+secret/gw-tls unchanged
+httproute.gateway.networking.k8s.io/tc06 created
+
+== 기본 동작
+  [PASS] HTTPS 200 (CA 검증 성공) (= 200)
+  [PASS] 백엔드가 받은 X-Forwarded-Proto (= https)
+  [PASS] 제공 인증서 = v1 (= 735BCA5F21B13A778F97ACCC68CD68FF5FB3DF39)
+  [PASS] sectionName=https Route는 HTTP 리스너에서 404 (= 404)
+  [INFO] TLS 버전/암호: SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+  [INFO] ALPN h2: 2
+  [INFO] TLS 1.1 거부 여부: 000 (000=핸드셰이크 실패=거부)
+
+== 인증서 교체 v1 → v2 (연속 요청 중)
+-- v1→v2 신규 연결 hitter
+hitter: https://10.140.20.85:31443/ host=tc06.gw-test.local c=4 elapsed=10.3s total=1642 ok(200)=1642
+  code 200                            1642
+-- v1→v2 keep-alive hitter
+hitter: https://10.140.20.85:31443/ host=tc06.gw-test.local c=4 elapsed=10.3s total=1883 ok(200)=1883
+  code 200                            1883
+  [PASS] v1→v2: 새 인증서 제공 (= 735BCA5F21B13A778F97ACCC68CD68FF5FB3DF3A)
+  [INFO] v1→v2: Secret apply → 새 인증서 제공까지 0.3s
+  [PASS] v1→v2: 신규 연결 요청 에러 0건 (= 0)
+  [PASS] v1→v2: keep-alive 요청 에러 0건 (= 0)
+
+== 인증서 교체 v2 → v1 (원복, 연속 요청 중)
+-- v2→v1 신규 연결 hitter
+hitter: https://10.140.20.85:31443/ host=tc06.gw-test.local c=4 elapsed=10.3s total=1627 ok(200)=1627
+  code 200                            1627
+-- v2→v1 keep-alive hitter
+hitter: https://10.140.20.85:31443/ host=tc06.gw-test.local c=4 elapsed=10.3s total=1879 ok(200)=1879
+  code 200                            1879
+  [PASS] v2→v1: 새 인증서 제공 (= 735BCA5F21B13A778F97ACCC68CD68FF5FB3DF39)
+  [INFO] v2→v1: Secret apply → 새 인증서 제공까지 0.3s
+  [PASS] v2→v1: 신규 연결 요청 에러 0건 (= 0)
+  [PASS] v2→v1: keep-alive 요청 에러 0건 (= 0)
+  [INFO] Envoy Pod 재시작 여부(교체로 재시작되면 안 됨): envoy-gw-test-eg-96f3d912-5ccdbb475b-xwspf restarts=0 start=2026-12-10T01:26:02Z 
+
+RESULT: PASS=10 FAIL=0

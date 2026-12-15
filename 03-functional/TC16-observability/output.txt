@@ -1,0 +1,25 @@
+
+== 메트릭 노출
+  [PASS] Envoy /stats/prometheus 노출 (시계열 11539개, 메트릭 이름 508개)
+  [PASS] 컨트롤러 /metrics 노출 (시계열 1570개, 메트릭 이름 226개)
+  [INFO] 현재 HTTPRoute 28개, Envoy cluster 39개 기준
+  [INFO] Envoy 시계열 상위 접두어: envoy_cluster_upstream=5822 envoy_cluster_update=1112 envoy_cluster_external=944 envoy_http_downstream=612 envoy_cluster_lb=560 envoy_cluster_circuit=400 
+  [INFO] Envoy 메트릭 포트: metrics:19001 readiness:19003 
+  [INFO] 운영 Prometheus(acc-system) podMonitorSelector={} namespaceSelector={} → PodMonitor 만 만들면 수집됨 (적용은 사람 확인 후: podmonitor.yaml.disabled)
+
+== access log 기본 포맷
+  [INFO] 기본: {":authority":"tc11.gw-test.local","bytes_received":0,"bytes_sent":576,"connection_termination_details":null,"downstream_local_address":"172.31.2.153:10080","downstream_remote_address":"10.140.20.80:60718","duration":0,"method":"GET","protocol":"HTTP/1.1","requested_server_name":null,"response_code":200,"response_code_details":"via_upstream","response_flags":"-","route_name":"httproute/gw-test/tc11/rule/0/match/0/tc11_gw-test_local","start_time":"2026-12-15T01:43:02.818Z","upstream_cluster":"httproute/gw-test/tc11/rule/0","upstream_host":"172.31.3.56:8080","upstream_local_address":"172.31.2.15
+  [PASS] 기본 access log(JSON) stdout 출력
+
+== access log 커스텀 포맷 (EnvoyProxy telemetry.accessLog)
+envoyproxy.gateway.envoyproxy.io/eg-proxy patched
+  [PASS] 커스텀 포맷 반영 (10s)
+  [INFO] 커스텀: {"client_ip":"10.140.20.80","duration_ms":0,"flags":"-","host":"tc11.gw-test.local","log_type":"gw-eval-custom","method":"GET","path":"/tc16-custom-1797298976","request_id":"f7266440-b969-4057-b082-d161918841d2","response_ms":0,"route":"httproute/gw-test/tc11/rule/0/match/0/tc11_gw-test_local","status":200,"time":"2026-12-15T01:43:12.841Z","upstream":"172.31.2.59:8080","user_agent":"tc16-probe","xff":"10.140.20.80"}
+  [INFO] 필드: client_ip,duration_ms,flags,host,log_type,method,path,request_id,response_ms,route,status,time,upstream,user_agent,xff
+  [PASS] client_ip 필드 = 클라이언트 IP (= 10.140.20.80)
+  [INFO] Envoy Pod 재시작 없이 반영
+
+== 원복 (기본 access log)
+envoyproxy.gateway.envoyproxy.io/eg-proxy patched
+
+RESULT: PASS=5 FAIL=0

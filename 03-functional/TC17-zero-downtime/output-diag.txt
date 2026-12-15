@@ -1,0 +1,37 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc17 configured
+httproute.gateway.networking.k8s.io/tc17-retry configured
+backendtrafficpolicy.gateway.envoyproxy.io/tc17-retry unchanged
+  [INFO] BackendTrafficPolicy tc17-retry: Accepted=True(Accepted) 
+  [INFO] echo 롤아웃 전략: {"rollingUpdate":{"maxSurge":"25%","maxUnavailable":"25%"},"type":"RollingUpdate"} terminationGracePeriod=30 preStop=
+
+== 백엔드 롤아웃 1/1 — 재시도 없음 (tc17)
+-- backend#1 no-retry keep-alive
+hitter: http://10.140.20.85:31080/ host=tc17.gw-test.local c=4 elapsed=10.2s total=3550 ok(200)=3543
+  code 200                            3543
+  code 503                            7
+  non-200 발생 시점(최대 200건): 4.13s 503, 4.13s 503, 4.13s 503, 4.14s 503, 5.12s 503, 5.13s 503, 5.14s 503
+-- backend#1 no-retry 신규 연결
+hitter: http://10.140.20.85:31080/ host=tc17.gw-test.local c=2 elapsed=10.2s total=1735 ok(200)=1732
+  code 200                            1732
+  code 503                            3
+  non-200 발생 시점(최대 200건): 4.13s 503, 4.13s 503, 5.14s 503
+  [FAIL] backend#1 no-retry: keep-alive 요청 200만 (기대 0, 실제 1)
+  [FAIL] backend#1 no-retry: 신규 연결 요청 200만 (기대 0, 실제 1)
+
+== 백엔드 롤아웃 1/1 — 게이트웨이 재시도 (tc17-retry)
+-- backend#1 retry keep-alive
+hitter: http://10.140.20.85:31080/ host=tc17-retry.gw-test.local c=4 elapsed=10.0s total=3458 ok(200)=3458
+  code 200                            3458
+-- backend#1 retry 신규 연결
+hitter: http://10.140.20.85:31080/ host=tc17-retry.gw-test.local c=2 elapsed=10.0s total=1689 ok(200)=1689
+  code 200                            1689
+  [PASS] backend#1 retry: keep-alive 요청 200만 (= 0)
+  [PASS] backend#1 retry: 신규 연결 요청 200만 (= 0)
+
+RESULT: PASS=2 FAIL=2
+
+## Envoy access log 503 분류 (진단 실행 직후 수집)
+8 tc17 503 UF upstream_reset_before_response_started{remote_connection_failure|delayed_connect_error:_Connection_refused}
+2 tc17 503 UC upstream_reset_before_response_started{connection_termination}

@@ -1,0 +1,19 @@
+# TC19 ② 잘못된 Route: API 검증은 통과하지만 Envoy가 처리할 수 없는 값 (gateway-api-bench badconfig.sh 와 동일 유형)
+#  - 규칙1: lookahead 정규식 → RE2(Envoy)가 컴파일 불가
+#  - 규칙2: 헤더 값의 '%' → Envoy가 포맷 문자열로 해석해 거부
+# 한 규칙만 걸러내는 구현도 나머지 규칙을 처리해야 하도록 규칙을 나눴다.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc19-bad, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc19-bad.gw-test.local"]
+  rules:
+  - matches: [{path: {type: RegularExpression, value: "/(?=foo).*"}}]
+    backendRefs: [{name: echo, port: 80}]
+    filters:
+    - {type: ResponseHeaderModifier, responseHeaderModifier: {set: [{name: x-route, value: bad}]}}
+  - matches: [{path: {type: PathPrefix, value: /}}]
+    backendRefs: [{name: echo, port: 80}]
+    filters:
+    - {type: ResponseHeaderModifier, responseHeaderModifier: {set: [{name: x-discount, value: "100% off"}]}}

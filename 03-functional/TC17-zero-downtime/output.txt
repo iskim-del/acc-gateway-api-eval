@@ -1,0 +1,57 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc17 created
+httproute.gateway.networking.k8s.io/tc17-retry created
+backendtrafficpolicy.gateway.envoyproxy.io/tc17-retry created
+  [INFO] BackendTrafficPolicy tc17-retry: Accepted=True(Accepted) 
+  [INFO] echo 롤아웃 전략: {"rollingUpdate":{"maxSurge":"25%","maxUnavailable":"25%"},"type":"RollingUpdate"} terminationGracePeriod=30 preStop=
+
+== 백엔드 롤아웃 1/2 — 재시도 없음 (tc17)
+-- backend#1 no-retry keep-alive
+hitter: http://10.140.20.85:31080/ host=tc17.gw-test.local c=4 elapsed=10.8s total=3750 ok(200)=3746
+  code 200                            3746
+  code 503                            4
+  non-200 발생 시점(최대 200건): 4.19s 503, 4.19s 503, 5.75s 503, 5.75s 503
+-- backend#1 no-retry 신규 연결
+hitter: http://10.140.20.85:31080/ host=tc17.gw-test.local c=2 elapsed=10.8s total=1830 ok(200)=1829
+  code 200                            1829
+  code 503                            1
+  non-200 발생 시점(최대 200건): 5.75s 503
+  [FAIL] backend#1 no-retry: keep-alive 요청 200만 (기대 0, 실제 1)
+  [FAIL] backend#1 no-retry: 신규 연결 요청 200만 (기대 0, 실제 1)
+
+== 백엔드 롤아웃 2/2 — 재시도 없음 (tc17)
+-- backend#2 no-retry keep-alive
+hitter: http://10.140.20.85:31080/ host=tc17.gw-test.local c=4 elapsed=10.5s total=3642 ok(200)=3636
+  code 200                            3636
+  code 503                            6
+  non-200 발생 시점(최대 200건): 4.52s 503, 4.52s 503, 4.53s 503, 4.53s 503, 5.47s 503, 5.47s 503
+-- backend#2 no-retry 신규 연결
+hitter: http://10.140.20.85:31080/ host=tc17.gw-test.local c=2 elapsed=10.5s total=1775 ok(200)=1772
+  code 200                            1772
+  code 503                            3
+  non-200 발생 시점(최대 200건): 4.53s 503, 4.54s 503, 5.47s 503
+  [FAIL] backend#2 no-retry: keep-alive 요청 200만 (기대 0, 실제 1)
+  [FAIL] backend#2 no-retry: 신규 연결 요청 200만 (기대 0, 실제 1)
+
+== 백엔드 롤아웃 1/2 — 게이트웨이 재시도 (tc17-retry)
+-- backend#1 retry keep-alive
+hitter: http://10.140.20.85:31080/ host=tc17-retry.gw-test.local c=4 elapsed=10.0s total=3460 ok(200)=3460
+  code 200                            3460
+-- backend#1 retry 신규 연결
+hitter: http://10.140.20.85:31080/ host=tc17-retry.gw-test.local c=2 elapsed=10.0s total=1690 ok(200)=1690
+  code 200                            1690
+  [PASS] backend#1 retry: keep-alive 요청 200만 (= 0)
+  [PASS] backend#1 retry: 신규 연결 요청 200만 (= 0)
+
+== 백엔드 롤아웃 2/2 — 게이트웨이 재시도 (tc17-retry)
+-- backend#2 retry keep-alive
+hitter: http://10.140.20.85:31080/ host=tc17-retry.gw-test.local c=4 elapsed=10.0s total=3354 ok(200)=3354
+  code 200                            3354
+-- backend#2 retry 신규 연결
+hitter: http://10.140.20.85:31080/ host=tc17-retry.gw-test.local c=2 elapsed=10.0s total=1668 ok(200)=1668
+  code 200                            1668
+  [PASS] backend#2 retry: keep-alive 요청 200만 (= 0)
+  [PASS] backend#2 retry: 신규 연결 요청 200만 (= 0)
+
+RESULT: PASS=4 FAIL=4

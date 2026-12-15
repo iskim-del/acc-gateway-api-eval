@@ -1,0 +1,34 @@
+
+== 적용
+service/echo-alt unchanged
+httproute.gateway.networking.k8s.io/tc20 configured
+
+== 연속 요청 중 Route 20회 수정 (간격 2s, route-w1.yaml ↔ route-w2.yaml)
+    3.00s 수정 1 → w2
+    5.77s 수정 2 → w1
+    8.53s 수정 3 → w2
+   11.29s 수정 4 → w1
+   14.08s 수정 5 → w2
+   16.83s 수정 6 → w1
+   19.59s 수정 7 → w2
+   22.34s 수정 8 → w1
+   25.11s 수정 9 → w2
+   27.85s 수정 10 → w1
+   30.60s 수정 11 → w2
+   33.27s 수정 12 → w1
+   36.01s 수정 13 → w2
+   38.76s 수정 14 → w1
+   41.50s 수정 15 → w2
+   44.28s 수정 16 → w1
+   47.04s 수정 17 → w2
+   49.83s 수정 18 → w1
+   52.56s 수정 19 → w2
+   55.37s 수정 20 → w1
+hitter: http://10.140.20.85:31080/ host=tc20.gw-test.local c=4 elapsed=61.1s total=39082 ok(200)=39082
+  code 200                            39082
+  x-variant=w1 21521
+  x-variant=w2 17561
+  [INFO] 수정별 반영 시간(s): 0.74 0.74 0.74 0.77 0.73 0.74 0.73 0.76 0.72 0.73 0.65 0.72 0.73 0.72 0.75 0.74 0.76 0.71 0.79 0.74
+  [PASS] 연속 요청 전 구간 200만 (hitter 종료 코드) (= 0)
+
+RESULT: PASS=1 FAIL=0

@@ -26,9 +26,13 @@ spec:
             spec:
               ports:
               # Gateway 리스너에 있는 포트만 지정할 것. 없는 포트를 넣으면 name 없는 포트가 추가돼 Service 생성이 실패한다.
-              # HTTPS(443 → nodePort 31443)는 TC06에서 리스너를 추가할 때 함께 넣는다.
+              # 리스너를 추가할 때는 gateway.yaml 을 먼저 적용하고 이 파일을 적용한다.
               - port: 80
                 nodePort: 31080
+              - port: 443
+                nodePort: 31443
+              - port: 8081
+                nodePort: 31081
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass

@@ -1,0 +1,56 @@
+# TC05 가중치 라우팅 90/10
+# 구분용으로 echo 이미지를 쓰는 echo-canary(1 replica)를 추가한다. Pod 이름 접두어로 어느 쪽인지 구분.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-canary
+  namespace: gw-test
+  labels: {app: echo-canary}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: echo-canary}
+  template:
+    metadata:
+      labels: {app: echo-canary}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [iskim-host-cluster-wrk03, iskim-host-cluster-wrk04]
+      containers:
+      - name: echo
+        image: base.registry.accordions.co.kr:5000/echo:latest@sha256:ff385314788c59c45639f12a3ff0ac02551c39948c73c07569c2be25ecd98f79
+        ports: [{name: http, containerPort: 8080}]
+        readinessProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 5
+        resources:
+          requests: {cpu: 50m, memory: 32Mi}
+          limits: {cpu: 500m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-canary
+  namespace: gw-test
+spec:
+  selector: {app: echo-canary}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc05
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc05.gw-test.local"]
+  rules:
+  - backendRefs:
+    - {name: echo, port: 80, weight: 90}
+    - {name: echo-canary, port: 80, weight: 10}

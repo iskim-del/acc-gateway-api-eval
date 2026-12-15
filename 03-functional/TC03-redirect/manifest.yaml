@@ -1,0 +1,36 @@
+# TC03 Redirect: http→https(기본 포트 / NodePort 지정), 경로 redirect, 호스트 redirect, 상태 코드
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc03
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc03.gw-test.local"]
+  rules:
+  # http → https, 포트 미지정: Location은 https 기본 포트(443)로, 포트 생략
+  - matches: [{path: {type: PathPrefix, value: /secure}}]
+    filters:
+    - type: RequestRedirect
+      requestRedirect: {scheme: https, statusCode: 301}
+  # http → https, 테스트 NodePort 31443 지정
+  - matches: [{path: {type: PathPrefix, value: /secure-np}}]
+    filters:
+    - type: RequestRedirect
+      requestRedirect: {scheme: https, port: 31443, statusCode: 301}
+  # 경로 prefix 교체 redirect (302)
+  - matches: [{path: {type: PathPrefix, value: /old-page}}]
+    filters:
+    - type: RequestRedirect
+      requestRedirect: {path: {type: ReplacePrefixMatch, replacePrefixMatch: /new-page}, statusCode: 302}
+  # 전체 경로 교체 redirect (307 이외 상태 코드 확인용 기본값: 302)
+  - matches: [{path: {type: Exact, value: /moved}}]
+    filters:
+    - type: RequestRedirect
+      requestRedirect: {path: {type: ReplaceFullPath, replaceFullPath: /here}}
+  # 호스트 변경 redirect
+  - matches: [{path: {type: PathPrefix, value: /elsewhere}}]
+    filters:
+    - type: RequestRedirect
+      requestRedirect: {hostname: www.gw-test.local, statusCode: 301}
+  - backendRefs: [{name: echo, port: 80}]

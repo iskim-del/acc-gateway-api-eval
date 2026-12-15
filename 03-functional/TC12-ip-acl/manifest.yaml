@@ -1,0 +1,76 @@
+# TC12 IP 허용/차단 (SecurityPolicy authorization)
+#  - tc12-allow: 기본 Deny, 10.140.20.80/32(mst01) 허용 + /public 경로는 누구나 허용
+#  - tc12-deny : 기본 Allow, 10.140.20.80/32(mst01) 차단
+#  - tc12-cidr : 기본 Deny, 10.140.20.80/31(mst01·mst02) 허용
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc12-allow, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc12-allow.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata: {name: tc12-allow, namespace: gw-test}
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc12-allow}]
+  authorization:
+    defaultAction: Deny
+    rules:
+    # operation 만 있는 규칙은 CRD 검증에서 거부됨(principal 또는 cel 필수) → 전체 IP를 principal 로 지정
+    - name: public-path
+      action: Allow
+      principal:
+        clientCIDRs: [0.0.0.0/0]
+      operation:
+        path: {type: PathPrefix, value: /public}
+    - name: allow-mst01
+      action: Allow
+      principal:
+        clientCIDRs: [10.140.20.80/32]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc12-deny, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc12-deny.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata: {name: tc12-deny, namespace: gw-test}
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc12-deny}]
+  authorization:
+    defaultAction: Allow
+    rules:
+    - name: deny-mst01
+      action: Deny
+      principal:
+        clientCIDRs: [10.140.20.80/32]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc12-cidr, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc12-cidr.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata: {name: tc12-cidr, namespace: gw-test}
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc12-cidr}]
+  authorization:
+    defaultAction: Deny
+    rules:
+    - name: allow-mst01-02
+      action: Allow
+      principal:
+        clientCIDRs: [10.140.20.80/31]

@@ -1,0 +1,28 @@
+# TC16 access log 포맷 커스터마이즈: EnvoyProxy eg-proxy 에 merge patch 로 적용
+#   kubectl -n envoy-gateway-system patch envoyproxy eg-proxy --type merge --patch-file accesslog-custom.patch.yaml
+# 원복: accesslog-reset.patch.yaml (telemetry 제거 → EG 기본 JSON 포맷)
+spec:
+  telemetry:
+    accessLog:
+      settings:
+      - format:
+          type: JSON
+          json:
+            time: "%START_TIME%"
+            client_ip: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+            xff: "%REQ(X-FORWARDED-FOR)%"
+            host: "%REQ(:AUTHORITY)%"
+            method: "%REQ(:METHOD)%"
+            path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+            status: "%RESPONSE_CODE%"
+            flags: "%RESPONSE_FLAGS%"
+            duration_ms: "%DURATION%"
+            response_ms: "%RESPONSE_DURATION%"
+            upstream: "%UPSTREAM_HOST%"
+            route: "%ROUTE_NAME%"
+            request_id: "%REQ(X-REQUEST-ID)%"
+            user_agent: "%REQ(USER-AGENT)%"
+            log_type: "gw-eval-custom"
+        sinks:
+        - type: File
+          file: {path: /dev/stdout}

@@ -1,0 +1,32 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc12-allow configured
+securitypolicy.gateway.envoyproxy.io/tc12-allow created
+httproute.gateway.networking.k8s.io/tc12-deny configured
+securitypolicy.gateway.envoyproxy.io/tc12-deny unchanged
+httproute.gateway.networking.k8s.io/tc12-cidr configured
+securitypolicy.gateway.envoyproxy.io/tc12-cidr unchanged
+  [INFO] SecurityPolicy tc12-allow: Accepted=True(Accepted) 
+  [INFO] SecurityPolicy tc12-deny: Accepted=True(Accepted) 
+  [INFO] SecurityPolicy tc12-cidr: Accepted=True(Accepted) 
+
+== 허용 목록 (기본 Deny, mst01 허용)
+  [PASS] mst01 → 200 (= 200)
+  [PASS] mst02 → 403 (= 403)
+  [PASS] mst02 /public (경로 규칙) → 200 (= 200)
+  [PASS] mst02 가 XFF: 10.140.20.80 위조 → 403 (XFF 신뢰 안 함) (= 403)
+  [INFO] 차단 응답: RBAC: access denied (403)
+
+== 차단 목록 (기본 Allow, mst01 차단)
+  [PASS] mst01 → 403 (= 403)
+  [PASS] mst02 → 200 (= 200)
+
+== CIDR 범위 (10.140.20.80/31)
+  [PASS] mst01(.80) → 200 (= 200)
+  [PASS] mst02(.81) → 200 (= 200)
+  [PASS] wrk01(.83) → 403 (= 403)
+
+== 정책 없는 Route 영향 없음
+  [PASS] mst02 → tc11(정책 없음) 200 (= 200)
+
+RESULT: PASS=10 FAIL=0

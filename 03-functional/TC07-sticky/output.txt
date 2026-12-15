@@ -1,0 +1,35 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc07-gen created
+backendtrafficpolicy.gateway.envoyproxy.io/tc07-gen created
+httproute.gateway.networking.k8s.io/tc07-jsess created
+backendtrafficpolicy.gateway.envoyproxy.io/tc07-jsess created
+  [INFO] BackendTrafficPolicy tc07-gen: Accepted=True(Accepted) 
+  [INFO] BackendTrafficPolicy tc07-jsess: Accepted=True(Accepted) 
+
+== gen: 20개 세션 × 11회
+  [INFO] 세션1: 첫 Pod=tomcat-sample-7db8d94d45-zj9k9 고유 Pod=1 고유 세션ID=1
+  [INFO] 세션2: 첫 Pod=tomcat-sample-7db8d94d45-zj9k9 고유 Pod=1 고유 세션ID=1
+  [INFO] 세션3: 첫 Pod=tomcat-sample-7db8d94d45-zj9k9 고유 Pod=1 고유 세션ID=1
+  [INFO] 첫 요청 분산: tomcat-sample-7db8d94d45-nsdcq=11 tomcat-sample-7db8d94d45-zj9k9=9 
+  [PASS] gen: Pod·세션 ID가 끝까지 유지된 세션 수 (= 20)
+  [INFO] 발급 쿠키: set-cookie: GW-STICKY="c15eddd23d76b2b3"; Max-Age=3600; Path=/; HttpOnly; HttpOnly
+
+== jsess: 20개 세션 × 11회
+  [INFO] 세션1: 첫 Pod=tomcat-sample-7db8d94d45-zj9k9 고유 Pod=1 고유 세션ID=1
+  [INFO] 세션2: 첫 Pod=tomcat-sample-7db8d94d45-nsdcq 고유 Pod=2 고유 세션ID=2
+  [INFO] 세션3: 첫 Pod=tomcat-sample-7db8d94d45-nsdcq 고유 Pod=1 고유 세션ID=1
+  [INFO] 첫 요청 분산: tomcat-sample-7db8d94d45-nsdcq=8 tomcat-sample-7db8d94d45-zj9k9=12 
+  [INFO] jsess: Pod·세션 ID가 끝까지 유지된 세션 10/20 (첫 요청 Pod와 JSESSIONID 해시 대상이 다르면 세션 1회 재생성)
+  [PASS] jsess: 세션 확정 후 10회 동일 Pod (= 1)
+
+== Pod 장애 시 재분배 (gen)
+  [INFO] 세션이 붙은 Pod: tomcat-sample-7db8d94d45-zj9k9 → 삭제
+  [INFO] 장애 직후 20초 응답 코드: 200×40 
+  [INFO] 응답 Pod 순서(중복 축약): tomcat-sample-7db8d94d45-zj9k9×1 → tomcat-sample-7db8d94d45-nsdcq×12 → tomcat-sample-7db8d94d45-f9vsj×27 → 
+  [PASS] 다른 Pod로 재분배됨 (tomcat-sample-7db8d94d45-f9vsj)
+  [INFO] 장애 구간 200 외 응답 0건 (passive health check·retry 미설정 상태의 기본 동작)
+  [INFO] 복구 후 Pod: tomcat-sample-7db8d94d45-f9vsj@iskim-host-cluster-wrk04 tomcat-sample-7db8d94d45-nsdcq@iskim-host-cluster-wrk03 
+  [INFO] 새 Pod 투입 후 같은 쿠키의 Pod: tomcat-sample-7db8d94d45-f9vsj×5  (해시 링 변경으로 이동할 수 있음)
+
+RESULT: PASS=3 FAIL=0

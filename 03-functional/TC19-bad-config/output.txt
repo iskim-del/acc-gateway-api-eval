@@ -1,0 +1,27 @@
+
+== 정리 (이전 실행 잔여물)
+
+== ① 정상 Route 적용
+httproute.gateway.networking.k8s.io/tc19-good-before created
+  [PASS] good-before 동작 (2s)
+
+== ② 잘못된 Route 적용
+httproute.gateway.networking.k8s.io/tc19-bad created
+  [INFO] tc19-bad status: Accepted=True(Accepted) PartiallyInvalid=True(UnsupportedValue) ResolvedRefs=True(ResolvedRefs) 
+  [INFO] tc19-bad 메시지: Accepted: Route is accepted; PartiallyInvalid: Dropped Rule(s) [0]: Failed to process route rule 0: regex "/(?=foo).*" is invalid: error parsing regexp: invalid or unsupported Perl syntax: `(?=`.; ResolvedRefs: Resolved all the Object references for the Route; 
+  [INFO] tc19-bad 요청 결과: 404 (/foo), x-discount 없음 (/bar)
+  [PASS] ② 이후에도 good-before 동작
+
+== ③ 다른 정상 Route 적용
+httproute.gateway.networking.k8s.io/tc19-good-after created
+  [FAIL] good-after 30s 내 반영 안 됨 — 잘못된 Route가 이후 설정 반영을 막음
+  [INFO] tc19-good-after status: Accepted=True(Accepted) ResolvedRefs=True(ResolvedRefs) 
+  [INFO] 컨트롤러 로그(최근 2분, 에러): 2026-12-15T01:43:23.213Z	error	xds	cache/snapshotcache.go:396	Envoy rejected the last update for type type.googleapis.com/envoy.config.route.v3.RouteConfiguration on node envoy-gw-test-eg-96f3d912-5ccdbb475b-xwspf with code 13 and message Incorrect configuration: 100% off. Couldn't find valid command at position 3; the proxy is still serving its last known good config and a restarting proxy will f
+2026-12-15T01:43:28.491Z	error	xds	cache/snapshotcache.go:396	Envoy rejected the last update for type type.googleapis.com/envoy.config.route.v3.RouteConfiguration on node envoy-gw-test-eg-96f3d912-5ccdbb475b-xwspf with code 13 and message Incorrect configuration: 100% off. Couldn't find valid command at position 3; the proxy is still serving its last known good config and a restarting proxy will f
+
+== ④ 잘못된 Route 삭제 후 복구
+httproute.gateway.networking.k8s.io "tc19-bad" deleted from gw-test namespace
+  [INFO] 삭제 후 good-after 동작 (2s)
+  [INFO] good-before 동작
+
+RESULT: PASS=2 FAIL=1

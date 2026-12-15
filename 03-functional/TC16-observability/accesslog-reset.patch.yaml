@@ -1,0 +1,3 @@
+# TC16 원복: telemetry 제거 (EG 기본 access log 로 복귀)
+spec:
+  telemetry: null

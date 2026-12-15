@@ -1,0 +1,59 @@
+# TC07 Sticky session (tomcat-sample, JSESSIONID)
+# HTTPRoute.sessionPersistence 는 standard 채널 CRD에 없어서(experimental) EG BackendTrafficPolicy consistentHash로 검증한다.
+#  - tc07-gen  : 게이트웨이가 쿠키(GW-STICKY)를 발급하고 그 값으로 해시 (권장 방식 후보)
+#  - tc07-jsess: 앱 쿠키 JSESSIONID 값으로 해시 (첫 요청에는 쿠키가 없어 세션을 만든 Pod와 해시 대상 Pod가 다를 수 있음)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc07-gen
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc07-gen.gw-test.local"]
+  rules:
+  - backendRefs: [{name: tomcat-sample, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: tc07-gen
+  namespace: gw-test
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc07-gen}
+  loadBalancer:
+    type: ConsistentHash
+    consistentHash:
+      type: Cookie
+      cookie:
+        name: GW-STICKY
+        ttl: 1h
+        attributes:
+          Path: /
+          HttpOnly: ""
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc07-jsess
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc07-jsess.gw-test.local"]
+  rules:
+  - backendRefs: [{name: tomcat-sample, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: tc07-jsess
+  namespace: gw-test
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc07-jsess}
+  loadBalancer:
+    type: ConsistentHash
+    consistentHash:
+      type: Cookie
+      cookie:
+        name: JSESSIONID

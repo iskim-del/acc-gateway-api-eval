@@ -1,0 +1,24 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc13 created
+backendtrafficpolicy.gateway.envoyproxy.io/tc13 created
+  [INFO] BackendTrafficPolicy tc13: Accepted=True(Accepted) 
+
+== 초당 10회 제한 (50회 연속)
+  [INFO] 200=10 429=40 기타=0
+  [PASS] 초과분 429 발생 (40건)
+  [PASS] 허용 건수 10 (10 근처, 토큰 버킷 경계에 따라 1초 창이 둘로 나뉠 수 있음)
+  [INFO] 제한 직후 응답 헤더: HTTP/1.1 429 Too Many Requests retry-after: 1 x-ratelimit-limit: 10 x-ratelimit-remaining: 0 x-ratelimit-reset: 1
+  [PASS] 1초 후 다시 200 (= 200)
+
+== 헤더 x-tier: free → 분당 5회 (10회 연속)
+  [INFO] 200=5 429=5
+  [PASS] free 등급 허용 5건 (= 5)
+  [PASS] free 등급 429 5건 (= 5)
+  [PASS] free 등급 1초 뒤에도 429 (분 단위) (= 429)
+  [PASS] 다른 등급(x-tier: gold)은 초당 규칙만 적용 → 200 (= 200)
+
+== 다른 Route 영향 없음
+  [PASS] tc11 50회 중 429 없음 (= 0)
+
+RESULT: PASS=8 FAIL=0

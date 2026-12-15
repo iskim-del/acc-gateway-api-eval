@@ -1,0 +1,27 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc02 created
+
+== ReplacePrefixMatch /old → /new
+  [PASS] /old → /new (= /new)
+  [PASS] /old/ → /new/ (= /new/)
+  [PASS] /old/a/b → /new/a/b (= /new/a/b)
+  [PASS] 쿼리 유지 /old/a?x=1 (= x=1)
+  [PASS] /older → 404 (경로 요소 단위) (= 404)
+
+== ReplacePrefixMatch /strip → / (접두사 제거)
+  [PASS] /strip → / (= /)
+  [PASS] /strip/ → / (= /)
+  [PASS] /strip/a → /a (= /a)
+  [PASS] /strip/a/ → /a/ (= /a/)
+
+== ReplaceFullPath /full* → /fixed
+  [PASS] /full → /fixed (= /fixed)
+  [PASS] /full/x/y → /fixed (= /fixed)
+
+== Hostname rewrite
+  [PASS] host → backend.internal (= backend.internal)
+  [PASS] path 유지 (= /host/a)
+  [INFO] 원래 Host 보존 헤더: X-Forwarded-Host=['tc02.gw-test.local']
+
+RESULT: PASS=13 FAIL=0

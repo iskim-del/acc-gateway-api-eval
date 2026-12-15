@@ -1,0 +1,19 @@
+
+== 적용
+deployment.apps/echo-canary created
+service/echo-canary created
+httproute.gateway.networking.k8s.io/tc05 created
+Waiting for deployment "echo-canary" rollout to finish: 0 of 1 updated replicas are available...
+deployment "echo-canary" successfully rolled out
+
+== 새 연결로 1000회 (요청마다 연결 생성)
+new-conn: echo=900 canary=100 기타=0
+  [PASS] 실패 응답 0건 (= 0)
+  [PASS] canary 비율 10.0% (허용 5~15%)
+
+== keep-alive 1개 연결로 1000회 (요청 단위 분배 확인)
+keepalive: echo=900 canary=100 기타=0
+  [PASS] 실패 응답 0건 (= 0)
+  [PASS] keep-alive canary 비율 10.0% (허용 5~15%)
+
+RESULT: PASS=4 FAIL=0

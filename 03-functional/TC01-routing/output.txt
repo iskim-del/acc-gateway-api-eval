@@ -1,0 +1,37 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc01-a created
+httproute.gateway.networking.k8s.io/tc01-b created
+
+== Exact
+  [PASS] /exact → exact (= exact)
+  [PASS] /exact/ (끝 슬래시) → 404 (= 404)
+  [PASS] /exact/sub → 404 (= 404)
+  [PASS] /exactly → 404 (= 404)
+
+== Prefix (경로 요소 단위 매칭, 긴 접두사 우선)
+  [PASS] /api → prefix-api (= prefix-api)
+  [PASS] /api/ → prefix-api (= prefix-api)
+  [PASS] /api/x → prefix-api (= prefix-api)
+  [PASS] /api/v2 → prefix-api-v2 (= prefix-api-v2)
+  [PASS] /api/v2/x → prefix-api-v2 (= prefix-api-v2)
+  [PASS] /api/v20 → prefix-api (v2로 오매칭 안 됨) (= prefix-api)
+  [PASS] /api2 → 404 (/api로 오매칭 안 됨) (= 404)
+  [PASS] /apix/y → 404 (= 404)
+
+== Regex (/re/[0-9]+)
+  [PASS] /re/123 → regex (= regex)
+  [PASS] /re/abc → 404 (= 404)
+  [INFO] /re/123/extra → 404 (전체 일치면 404, 부분 일치면 200. 구현 정의 사항이라 기록만)
+  [INFO] /re/123?q=1 → regex (쿼리는 path 매칭에서 제외되어야 함)
+
+== Host
+  [PASS] tc01-b 호스트 → host-b (= host-b)
+  [PASS] 와일드카드 x.wild → host-b (= host-b)
+  [PASS] 와일드카드 a.b.wild → host-b (다단계 서브도메인) (= host-b)
+  [PASS] wild.gw-test.local(접두 없음) → 404 (= 404)
+  [PASS] 알 수 없는 호스트 → 404 (= 404)
+  [PASS] Host 대소문자 무시 (TC01-A.GW-TEST.LOCAL) (= exact)
+  [PASS] Host에 포트 포함 (tc01-a...:31080) (= exact)
+
+RESULT: PASS=21 FAIL=0

@@ -1,0 +1,25 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc11 created
+clienttrafficpolicy.gateway.envoyproxy.io/tc11-proxy-protocol created
+  [INFO] ClientTrafficPolicy tc11-proxy-protocol: Accepted=True(Accepted) 
+
+== 기본 리스너 (http 31080 / https 31443)
+  [PASS] XFF = 클라이언트 IP(10.140.20.80) (= 10.140.20.80)
+  [PASS] X-Forwarded-Proto = http (= http)
+  [INFO] X-Envoy-External-Address=10.140.20.80, X-Request-Id=ccd7db48-05c3-4fc6-9654-159f241d1601, 백엔드 remoteAddr=172.31.2.153:32974
+  [PASS] https: X-Forwarded-Proto = https (= https)
+  [PASS] https: XFF = 10.140.20.80 (= 10.140.20.80)
+  [PASS] 다른 호스트(10.140.20.81)에서 요청 시 XFF = 10.140.20.81 (= 10.140.20.81)
+
+== 클라이언트가 XFF를 위조해 보낸 경우 (X-Forwarded-For: 1.2.3.4)
+  [INFO] 백엔드가 받은 XFF: 1.2.3.4,10.140.20.80  (기본값은 기존 값 뒤에 실제 IP를 덧붙임)
+  [PASS] X-Envoy-External-Address 는 실제 IP (= 10.140.20.80)
+
+== PROXY protocol 리스너 (http-pp, NodePort 31081)
+  [PASS] curl --haproxy-protocol → XFF = 10.140.20.80 (= 10.140.20.80)
+  [PASS] PROXY 헤더의 출발지(192.0.2.10)가 XFF로 전달 (= 192.0.2.10)
+  [PASS] PROXY 헤더 없는 요청은 거부 (000=연결 종료) (= 000)
+  [PASS] PROXY 미적용 리스너(31080)는 영향 없음 (= 200)
+
+RESULT: PASS=10 FAIL=0

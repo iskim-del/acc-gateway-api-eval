@@ -1,0 +1,9 @@
+  [20s] ① Route 추가
+  [60s] ② CTP 적용(http 리스너 변경)
+  [61s] CTP status: Accepted=True(Accepted) 
+  [96s] ③ CTP 삭제
+  ws1: RESULT upgrade=101 pod=echo-bdfcbf6c8-vtglc error=ConnectionError:closed by peer error_at=106.2
+  ws2: RESULT upgrade=101 pod=echo-bdfcbf6c8-sgmhn error=ConnectionError:closed by peer error_at=110.1
+  ws3: RESULT upgrade=101 pod=echo-bdfcbf6c8-sgmhn error=ConnectionError:closed by peer error_at=112.2
+hitter: http://10.140.20.85:31080/ host=tc10.gw-test.local c=4 elapsed=145.0s total=26521 ok(200)=26521
+  code 200                            26521

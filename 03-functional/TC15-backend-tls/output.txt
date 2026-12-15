@@ -1,0 +1,26 @@
+
+== 적용
+생성: subject=CN=echo-tls.gw-test.svc X509v3 Subject Alternative Name:      DNS:echo-tls.gw-test.svc, DNS:echo-tls.gw-test.svc.cluster.local 
+secret/echo-tls-cert created
+configmap/backend-ca created
+deployment.apps/echo-tls created
+service/echo-tls created
+service/echo-tls-wrong created
+backendtlspolicy.gateway.networking.k8s.io/echo-tls created
+backendtlspolicy.gateway.networking.k8s.io/echo-tls-wrong created
+httproute.gateway.networking.k8s.io/tc15 created
+Waiting for deployment "echo-tls" rollout to finish: 0 of 1 updated replicas are available...
+deployment "echo-tls" successfully rolled out
+  [INFO] BackendTLSPolicy echo-tls: ResolvedRefs=True(ResolvedRefs) Accepted=True(Accepted) 
+  [INFO] BackendTLSPolicy echo-tls-wrong: ResolvedRefs=True(ResolvedRefs) Accepted=True(Accepted) 
+
+== 정상 (hostname 일치, CA 검증)
+  [PASS] HTTP 200 (= 200)
+  [PASS] 백엔드가 TLS로 받음 (echo tls=true) (= True)
+  [INFO] 백엔드가 받은 proto=HTTP/2.0, host=tc15.gw-test.local
+
+== hostname 불일치 (wrong.example.com)
+  [PASS] 인증서 검증 실패로 거부 (503) (= 503)
+  [INFO] 응답 본문: upstream connect error or disconnect/reset before headers. reset reason: remote connection failure
+
+RESULT: PASS=3 FAIL=0

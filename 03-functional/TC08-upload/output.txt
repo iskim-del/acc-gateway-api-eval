@@ -1,0 +1,27 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc08-nolimit configured
+httproute.gateway.networking.k8s.io/tc08-limit configured
+backendtrafficpolicy.gateway.envoyproxy.io/tc08-limit unchanged
+  [INFO] BackendTrafficPolicy tc08-limit: Accepted=True(Accepted) 
+
+== 제한 없음 (기본값)
+  [INFO] Envoy 메모리(전): 24Mi
+  [PASS] 100MB POST → 200 (= 200)
+  [PASS] 100MB 전부 수신 (= 104857600)
+  [INFO] 소요 0.154546s
+  [PASS] 100MB chunked POST → 200 (= 200)
+  [PASS] 100MB chunked 전부 수신 (= 104857600)
+  [PASS] 1GB POST → 200 (참고: 기준 초과 검증) (= 200)
+  [INFO] 1GB 수신 1073741824, 1.853719s
+  [INFO] Envoy 메모리(후): 24Mi (스트리밍이면 크게 늘지 않아야 함)
+
+== requestBuffer 10Mi
+  [PASS] 5MB → 200 (= 200)
+  [INFO] 정확히 10MiB → 200 (경계값)
+  [PASS] 11MB → 413 (= 413)
+  [PASS] 11MB chunked(길이 미지정) → 413 (= 413)
+  [PASS] 100MB → 413 (= 413)
+  [INFO] 100MB 거부 소요 0.013781s
+
+RESULT: PASS=9 FAIL=0

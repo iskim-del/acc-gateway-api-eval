@@ -1,0 +1,34 @@
+# TC17 무중단 운영 — 백엔드 롤아웃 측정용 Route
+#  - tc17      : 기본값 (재시도 정책 없음)
+#  - tc17-retry: BackendTrafficPolicy retry (connect-failure, reset, 503) — 게이트웨이 재시도로 롤아웃 에러를 흡수하는지
+# 게이트웨이(Envoy) 롤아웃은 wrk03 CPU 여유 부족으로 보류 (result.md 참고)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc17, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc17.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc17-retry, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc17-retry.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata: {name: tc17-retry, namespace: gw-test}
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc17-retry}]
+  retry:
+    numRetries: 3
+    retryOn:
+      triggers: [connect-failure, reset, retriable-status-codes]
+      httpStatusCodes: [503]
+    perRetry:
+      backOff: {baseInterval: 50ms, maxInterval: 500ms}

@@ -1,4 +1,4 @@
-# 테스트 Gateway (gw-test). HTTPS 리스너(443)는 TC06에서 인증서와 함께 추가
+# 테스트 Gateway (gw-test). HTTPS 리스너(443)는 TC06에서 추가 (Secret gw-tls 는 03-functional/TC06-tls/gen-certs.sh 로 생성)
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -10,6 +10,23 @@ spec:
   - name: http
     protocol: HTTP
     port: 80
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - {kind: Secret, name: gw-tls}
+    allowedRoutes:
+      namespaces:
+        from: Same
+  # TC11 PROXY protocol 수신용 리스너 (ClientTrafficPolicy 를 이 리스너에만 적용. NodePort 31081)
+  - name: http-pp
+    protocol: HTTP
+    port: 8081
     allowedRoutes:
       namespaces:
         from: Same

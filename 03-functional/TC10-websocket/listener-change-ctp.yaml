@@ -1,0 +1,10 @@
+# TC10 추가 실험 ②: http 리스너 설정 변경 (ClientTrafficPolicy → HCM 변경 → LDS 갱신)
+# 동작에 영향 없는 값(헤더 이름에 밑줄 허용 = Envoy 기본과 다른 값)을 넣어 리스너 갱신만 일으킨다.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata: {name: tc10-listener-change, namespace: gw-test}
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: Gateway, name: eg, sectionName: http}
+  headers:
+    withUnderscoresAction: Allow

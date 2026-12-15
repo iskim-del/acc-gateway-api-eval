@@ -12,7 +12,7 @@ ingress-nginx 대체 후보인 Gateway API 컨트롤러를 기능·성능 측면
 | Kubernetes 버전 | `v1.35.5` (containerd 2.1.5, Rocky Linux 9.8) |
 | CNI | Cilium `v1.18.4` (Gateway API 기능 활성 여부: `no`, kube-proxy-replacement=false, tunnel/geneve, LB IPAM 켜짐·IP 풀 없음) |
 | Envoy 노출 방식 | NodePort + `externalTrafficPolicy: Local`, Envoy는 wrk03 고정 (2026-12-10 결정. LB는 Cilium 전역 변경이 필요해 제외) |
-| 테스트 VIP 또는 NodePort | `10.140.20.85:31080` (HTTP), `10.140.20.85:31443` (HTTPS) |
+| 테스트 VIP 또는 NodePort | `10.140.20.85:31080` (HTTP), `10.140.20.85:31443` (HTTPS), `10.140.20.85:31081` (PROXY protocol 리스너 http-pp, TC11) |
 | 이미지 레지스트리 | 내부 `base.registry.accordions.co.kr:5000`, 외부(docker.io·ghcr.io·cr.kgateway.dev) 접근 가능 |
 | 게이트웨이 전용 노드 | 없음. 테스트 Pod는 wrk03·wrk04에만 배치(포트 충돌 없을 때). 게이트웨이 wrk03, 부하 발생기 wrk04 기준. 두 노드에 HAProxy Ingress(hostNetwork 80/443/1024/6060)가 함께 떠 있음 |
 | 부하 발생기 위치 | 클러스터 내부 Pod (`gw-bench`, wrk04) |

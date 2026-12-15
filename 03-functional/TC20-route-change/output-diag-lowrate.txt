@@ -1,0 +1,23 @@
+
+== 적용
+service/echo-alt unchanged
+httproute.gateway.networking.k8s.io/tc20 configured
+
+== 연속 요청 중 Route 6회 수정 (간격 2s)
+    3.00s 수정 1 → b
+    5.75s 수정 2 → a
+    8.50s 수정 3 → b
+   11.22s 수정 4 → a
+   13.94s 수정 5 → b
+   16.70s 수정 6 → a
+hitter: http://10.140.20.85:31080/ host=tc20.gw-test.local c=2 elapsed=22.4s total=2072 ok(200)=2065
+  code 200                            2065
+  code 500                            6
+  code 503                            1
+  x-variant=a 1314
+  x-variant=b 758
+  non-200 발생 시점(최대 200건): 3.62s 500, 3.62s 500, 9.09s 503, 11.80s 500, 11.80s 500, 17.31s 500, 17.31s 500
+  [INFO] 수정별 반영 시간(s): 0.73 0.72 0.71 0.7 0.74 0.72
+  [FAIL] 연속 요청 전 구간 200만 (hitter 종료 코드) (기대 0, 실제 1)
+
+RESULT: PASS=0 FAIL=1

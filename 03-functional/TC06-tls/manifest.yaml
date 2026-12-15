@@ -1,0 +1,13 @@
+# TC06 TLS 종단: https 리스너(sectionName: https)에만 붙는 Route.
+# Gateway의 https 리스너와 31443 NodePort는 01-install/gateway.yaml, envoyproxy.yaml 에 있다.
+# 인증서 Secret(gw-tls)은 gen-certs.sh 가 만든 certs/secret-v1.yaml, secret-v2.yaml 로 교체한다.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc06
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg, sectionName: https}]
+  hostnames: ["tc06.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]

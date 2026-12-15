@@ -1,0 +1,89 @@
+# TC15 백엔드 TLS (BackendTLSPolicy, gateway.networking.k8s.io/v1)
+# echo 이미지를 HTTPS(8443)로 띄운 echo-tls 를 백엔드로 쓴다. 인증서는 gen-certs.sh 로 만든 Secret·ConfigMap 사용.
+#  - echo-tls       + BackendTLSPolicy(hostname 일치) → 성공해야 함
+#  - echo-tls-wrong + BackendTLSPolicy(hostname 불일치) → 인증서 검증 실패로 거부돼야 함
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-tls
+  namespace: gw-test
+  labels: {app: echo-tls}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: echo-tls}
+  template:
+    metadata:
+      labels: {app: echo-tls}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [iskim-host-cluster-wrk03, iskim-host-cluster-wrk04]
+      containers:
+      - name: echo
+        image: base.registry.accordions.co.kr:5000/echo:latest@sha256:ff385314788c59c45639f12a3ff0ac02551c39948c73c07569c2be25ecd98f79
+        env:
+        - {name: TLS_CERT, value: /tls/tls.crt}
+        - {name: TLS_KEY, value: /tls/tls.key}
+        ports:
+        - {name: http, containerPort: 8080}
+        - {name: https, containerPort: 8443}
+        readinessProbe:
+          httpGet: {path: /healthz, port: https, scheme: HTTPS}
+          periodSeconds: 5
+        resources:
+          requests: {cpu: 50m, memory: 32Mi}
+          limits: {cpu: 500m, memory: 128Mi}
+        volumeMounts:
+        - {name: tls, mountPath: /tls, readOnly: true}
+      volumes:
+      - name: tls
+        secret: {secretName: echo-tls-cert}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: echo-tls, namespace: gw-test}
+spec:
+  selector: {app: echo-tls}
+  ports: [{name: https, port: 443, targetPort: https}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: echo-tls-wrong, namespace: gw-test}
+spec:
+  selector: {app: echo-tls}
+  ports: [{name: https, port: 443, targetPort: https}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata: {name: echo-tls, namespace: gw-test}
+spec:
+  targetRefs: [{group: "", kind: Service, name: echo-tls}]
+  validation:
+    caCertificateRefs: [{group: "", kind: ConfigMap, name: backend-ca}]
+    hostname: echo-tls.gw-test.svc
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata: {name: echo-tls-wrong, namespace: gw-test}
+spec:
+  targetRefs: [{group: "", kind: Service, name: echo-tls-wrong}]
+  validation:
+    caCertificateRefs: [{group: "", kind: ConfigMap, name: backend-ca}]
+    hostname: wrong.example.com
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc15, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc15.gw-test.local"]
+  rules:
+  - matches: [{path: {type: PathPrefix, value: /wrong}}]
+    backendRefs: [{name: echo-tls-wrong, port: 443}]
+  - backendRefs: [{name: echo-tls, port: 443}]

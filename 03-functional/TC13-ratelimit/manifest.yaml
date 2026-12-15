@@ -1,0 +1,24 @@
+# TC13 Rate limit (local). Envoy 인스턴스마다 따로 계산된다(현재 Envoy replica 1).
+#  - 헤더 x-tier: free  → 분당 5회
+#  - 그 외 전체         → 초당 10회
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: tc13, namespace: gw-test}
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc13.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata: {name: tc13, namespace: gw-test}
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: HTTPRoute, name: tc13}]
+  rateLimit:
+    local:
+      rules:
+      - clientSelectors:
+        - headers: [{name: x-tier, value: free}]
+        limit: {requests: 5, unit: Minute}
+      - limit: {requests: 10, unit: Second}

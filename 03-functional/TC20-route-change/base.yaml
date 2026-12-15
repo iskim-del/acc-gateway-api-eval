@@ -1,0 +1,9 @@
+# TC20 기반 리소스: echo Pod 를 두 포트로 노출하는 Service (포트 전환 = Envoy cluster 전환)
+apiVersion: v1
+kind: Service
+metadata: {name: echo-alt, namespace: gw-test}
+spec:
+  selector: {app: echo}
+  ports:
+  - {name: http, port: 80, targetPort: 8080}
+  - {name: http-alt, port: 8080, targetPort: 8080}

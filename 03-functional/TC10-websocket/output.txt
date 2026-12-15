@@ -1,0 +1,21 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc10 configured
+httproute.gateway.networking.k8s.io/tc10-long configured
+backendtrafficpolicy.gateway.envoyproxy.io/tc10-long unchanged
+  [INFO] BackendTrafficPolicy tc10-long: Accepted=True(Accepted) 
+
+== 업그레이드·에코
+  [PASS] HTTP 업그레이드 101 (= 101)
+  [PASS] 메시지 100개 에코 (= 100/100)
+  [PASS] WSS(https 리스너) 101 (= 101)
+  [PASS] WSS 메시지 10개 에코 (= 10/10)
+
+== 장시간 연결 (병렬: 활성 300s, 유휴 최대 420s × 기본값/1h)
+  [INFO] 활성: upgrade=101 pod=echo-bdfcbf6c8-sgmhn hold_ok=30/30 hold_sec=300
+  [PASS] 활성 연결 300s 동안 메시지 모두 성공 (= 30/30)
+  [INFO] 유휴(기본값): upgrade=101 pod=echo-bdfcbf6c8-sgmhn idle_closed_after=301.0 idle_close=fin
+  [INFO] 유휴(streamIdleTimeout 1h): upgrade=101 pod=echo-bdfcbf6c8-sgmhn idle_survived=420 after_idle_echo=True
+  [PASS] streamIdleTimeout 1h: 420s 유휴 후에도 연결 유지·에코 (= True)
+
+RESULT: PASS=6 FAIL=0

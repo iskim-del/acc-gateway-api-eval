@@ -1,0 +1,22 @@
+# TC04 요청·응답 헤더 추가(add)/설정(set)/삭제(remove)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tc04
+  namespace: gw-test
+spec:
+  parentRefs: [{name: eg}]
+  hostnames: ["tc04.gw-test.local"]
+  rules:
+  - backendRefs: [{name: echo, port: 80}]
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set: [{name: X-Req-Set, value: set-by-gw}]
+        add: [{name: X-Req-Add, value: added-by-gw}]
+        remove: [X-Remove-Me]
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set: [{name: X-Resp-Set, value: set-by-gw}]
+        add: [{name: X-Resp-Add, value: added-by-gw}]
+        remove: [X-Pod]

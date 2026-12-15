@@ -1,0 +1,31 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc09-default created
+httproute.gateway.networking.k8s.io/tc09-route5 created
+httproute.gateway.networking.k8s.io/tc09-btp10 created
+backendtrafficpolicy.gateway.envoyproxy.io/tc09-btp10 created
+httproute.gateway.networking.k8s.io/tc09-both created
+backendtrafficpolicy.gateway.envoyproxy.io/tc09-both created
+httproute.gateway.networking.k8s.io/tc09-route130 created
+  [INFO] BackendTrafficPolicy tc09-btp10: Accepted=True(Accepted) 
+  [INFO] BackendTrafficPolicy tc09-both: Accepted=True(Accepted) 
+
+== /sleep?s=120 장시간 요청 (기본값 / 130s) — 병렬 실행
+
+== 짧은 timeout (sleep 30s)
+  [PASS] HTTPRoute 5s → 504 (= 504)
+  [INFO] HTTPRoute 5s: 504 5.001841 s, 본문=upstream request timeout
+  [PASS] HTTPRoute 5s: 약 5초에 종료
+  [PASS] BTP 10s → 504 (= 504)
+  [INFO] BTP 10s: 504 10.001559 s
+  [PASS] BTP 10s: 약 10초에 종료
+  [INFO] HTTPRoute 5s + BTP 10s 동시 설정: 504 5.002175 s → 5초에 종료 (우선순위 기록)
+  [PASS] HTTPRoute 5s, sleep 3s → 200 (= 200)
+
+== 장시간 요청 결과
+  [INFO] 기본값(timeout 미설정) /sleep?s=120: 504 15.001546 s
+  [INFO]   → 기본 route timeout: timeout= (미지정→Envoy 기본 15s) idleTimeout= -
+  [PASS] HTTPRoute 130s, sleep 120s → 200 (= 200)
+  [INFO] 130s: 200 120.005758 s
+
+RESULT: PASS=6 FAIL=0

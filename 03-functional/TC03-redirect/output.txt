@@ -1,0 +1,20 @@
+
+== 적용
+httproute.gateway.networking.k8s.io/tc03 created
+
+== http → https
+  [PASS] /secure/a?x=1 (포트 미지정) (= 301 https://tc03.gw-test.local/secure/a?x=1)
+  [PASS] /secure-np/a (31443 지정) (= 301 https://tc03.gw-test.local:31443/secure-np/a)
+
+== 경로 redirect
+  [PASS] /old-page/x → /new-page/x (302) (= 302 http://tc03.gw-test.local/new-page/x)
+  [PASS] /moved → /here (statusCode 미지정 기본 302) (= 302 http://tc03.gw-test.local/here)
+  [INFO] 원 요청 포트 처리: Location 에 31080 포함 여부 → http://tc03.gw-test.local/here
+
+== 호스트 redirect
+  [PASS] /elsewhere → www.gw-test.local (301) (= 301 http://www.gw-test.local/elsewhere)
+
+== redirect 대상 아닌 경로
+  [PASS] /plain → 200 (echo) (= 200)
+
+RESULT: PASS=6 FAIL=0
